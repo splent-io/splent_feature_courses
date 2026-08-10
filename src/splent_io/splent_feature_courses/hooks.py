@@ -8,10 +8,12 @@ the sidebar the product renders on every authenticated page.
 from flask import request, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
+from markupsafe import escape
 from werkzeug.routing import BuildError
 
 from splent_framework.hooks.template_hooks import register_template_hook
 from splent_framework.services.service_locator import service_proxy
+from splent_io.splent_feature_courses.services import STAFF_ROLES
 
 courses_service = service_proxy("CoursesService")
 
@@ -134,3 +136,56 @@ def courses_editor_js():
 
 register_template_hook("layout.head.css", courses_editor_css)
 register_template_hook("layout.scripts", courses_editor_js)
+
+
+def admin_bar_context():
+    """The link that edits what the reader is looking at.
+
+    WordPress's habit, carried over: staff reading a page get "Edit this
+    page" in the bar, staff inside a course or category get "New page"
+    already pointed there. Any lookup that fails resolves to no link
+    rather than a broken layout, because this renders on every public
+    page.
+    """
+    user = current_user
+    if not (
+        user
+        and getattr(user, "is_authenticated", False)
+        and user.has_role(*STAFF_ROLES)
+    ):
+        return ""
+    try:
+        endpoint = request.endpoint
+        args = request.view_args or {}
+        if endpoint == "courses.page":
+            course = courses_service.course_by_slug(args["course_slug"])
+            page = (
+                courses_service.page_by_slug(course, args["page_slug"])
+                if course
+                else None
+            )
+            if page:
+                href = url_for("courses.admin_page_edit", page_id=page.id)
+                return f'<a href="{href}">{escape(_("Edit this page"))}</a>'
+        elif endpoint in ("courses.course", "courses.category"):
+            course = courses_service.course_by_slug(args["course_slug"])
+            if not course:
+                return ""
+            href = url_for("courses.admin_page_new", course_id=course.id)
+            if endpoint == "courses.category":
+                category = courses_service.category_by_slug(
+                    course, args["category_slug"]
+                )
+                if category:
+                    href = url_for(
+                        "courses.admin_page_new",
+                        course_id=course.id,
+                        category=category.id,
+                    )
+            return f'<a href="{href}">{escape(_("New page"))}</a>'
+    except (BuildError, KeyError):
+        return ""
+    return ""
+
+
+register_template_hook("admin.bar.context", admin_bar_context)

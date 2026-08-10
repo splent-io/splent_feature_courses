@@ -892,6 +892,21 @@ def admin_preview():
     )
 
 
+@courses_bp.route("/admin/courses/pages/new")
+@role_required(*STAFF_ROLES)
+def admin_page_new_picker():
+    """Jump from the flat pages screen straight to a course's new-page form.
+
+    A plain GET form can carry the course in the query string but not in
+    the path, so this hop turns ?course= into the real route and the
+    screen needs no JavaScript.
+    """
+    course_id = request.args.get("course", type=int)
+    if course_id is None:
+        return redirect(url_for("courses.admin_pages"))
+    return redirect(url_for("courses.admin_page_new", course_id=course_id))
+
+
 @courses_bp.route("/admin/courses/pages")
 @role_required(*STAFF_ROLES)
 def admin_pages():

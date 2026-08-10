@@ -696,3 +696,6 @@ msgstr ""
 #~ msgid "Breadcrumb"
 #~ msgstr "Ruta de navegación"
 
+
+msgid "Edit this page"
+msgstr "Editar esta página"

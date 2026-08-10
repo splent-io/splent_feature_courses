@@ -37,6 +37,18 @@
     </div>
 </form>
 
+{# Creating is what this screen is visited for second-most, so it does not
+   send anyone back through the course tree: pick the year, go. The select
+   follows the filter when one is active. #}
+<form method="GET" action="{{ url_for('courses.admin_page_new_picker') }}" class="d-flex gap-2 align-items-center mb-4">
+    <select class="form-select w-auto" name="course" aria-label="{{ _('Course') }}">
+        {% for c in courses %}
+        <option value="{{ c.id }}" {{ 'selected' if course_id == c.id }}>{{ c.name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-success">{{ _('New page') }}</button>
+</form>
+
 <div class="card">
     <div class="table-responsive">
         <table class="table align-middle mb-0">

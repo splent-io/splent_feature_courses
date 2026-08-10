@@ -665,6 +665,30 @@ def plain_text(body_md: str) -> str:
     return _WHITESPACE.sub(" ", text).strip()
 
 
+#: How much of a description tag a search result actually shows. Cutting
+#: here rather than letting the engine cut mid-word keeps the excerpt a
+#: sentence a person chose to end, not one truncated at random.
+META_DESCRIPTION_LENGTH = 160
+
+
+def meta_description(source: str) -> str:
+    """A description-tag excerpt of a body or a description, ~160 chars.
+
+    Built on plain_text, the same stripper search snippets use, so a page
+    whose body opens with a heading and a fenced command does not describe
+    itself to a search engine as a line of hashes and backticks. Cut at a
+    word boundary because the tail of the tag is read, not skimmed.
+    """
+    text = plain_text(source)
+    if len(text) <= META_DESCRIPTION_LENGTH:
+        return text
+    cut = text[:META_DESCRIPTION_LENGTH]
+    space = cut.rfind(" ")
+    if space > 0:
+        cut = cut[:space]
+    return cut.rstrip(" ,;.") + "…"
+
+
 def _snippet(text: str, term: str = "") -> str:
     """A short extract, around the match when there is one.
 

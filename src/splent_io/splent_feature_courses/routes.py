@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from flask import (
+    Response,
     abort,
     current_app,
     flash,
@@ -48,6 +49,7 @@ from splent_io.splent_feature_courses.forms import (
 from splent_io.splent_feature_courses.services import (
     STAFF_ROLES,
     local_timezone,
+    meta_description,
     slugify,
 )
 from splent_framework.decorators.decorators import role_required
@@ -228,6 +230,18 @@ def _default_attachment_label(attachment) -> str:
 # ── Public screens ───────────────────────────────────────────────────────
 
 
+def _described(source: str) -> dict:
+    """The description tag for the shell, under both names it is read by.
+
+    meta_description is the name this feature hands over; page_description
+    is what the theme's public_base reads today. The same excerpt travels
+    under both so the tag is filled whichever one the installed shell asks
+    for, and dropping the older name later is a one-line change here.
+    """
+    description = meta_description(source)
+    return {"meta_description": description, "page_description": description}
+
+
 def _trail(course=None, category=None, page=None) -> list[dict]:
     """Where the reader is, for the shell's breadcrumb.
 
@@ -267,6 +281,7 @@ def course_detail(course_slug):
         sections=_sections(course),
         uncategorised=_uncategorised(course),
         breadcrumb=_trail(course),
+        **_described(course.description),
     )
 
 
@@ -281,6 +296,10 @@ def category_detail(course_slug, category_slug):
         category=category,
         pages=courses_service.visible_pages(category, current_user),
         breadcrumb=_trail(course, category),
+        # A category holds no prose of its own, so the course's description
+        # stands in: a section result in a search engine is still a way
+        # into the course it belongs to.
+        **_described(course.description),
     )
 
 
@@ -306,6 +325,12 @@ def page_detail(course_slug, page_slug):
         sections=_sections(course),
         uncategorised=_uncategorised(course),
         recent=courses_service.recent_pages(course, current_user),
+        # A page is written material with an author and a date, which is
+        # what the Open Graph vocabulary calls an article. The excerpt
+        # comes from the body itself: it is the page a search result has
+        # to describe, not the course around it.
+        og_type="article",
+        **_described(page.body_md),
     )
 
 
@@ -342,6 +367,90 @@ def search():
     return redirect(f"/{current_app.config['SEARCH_PATH']}?{urlencode(query)}")
 
 
+def _lastmod(item) -> str | None:
+    """updated_at as a sitemap date, for the items that record one.
+
+    Courses do not carry an updated_at, so their entries simply omit the
+    element, which the protocol allows. Naive moments are read as UTC for
+    the same reason to_local does it: MySQL hands back naive datetimes
+    even from a timezone-aware column.
+    """
+    moment = getattr(item, "updated_at", None)
+    if moment is None:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.date().isoformat()
+
+
+def sitemap():
+    """Every public URL of the wiki, for crawlers.
+
+    Always the anonymous reader's view, whoever asks. A sitemap is fetched
+    by a crawler and cached for days, and the one thing it must never do
+    is name a URL that answers 404 to the visitor who follows it, so the
+    entries are decided by the very same service calls the public screens
+    make, with no user attached. Not current_user: a staff cookie on the
+    request must not leak a withheld title's URL into a file built for
+    machines.
+
+    Nothing here queries visibility on its own. visible_courses is what
+    the listing shows; page_visible is what the page route answers 404
+    from. A page inside a withheld category or course is refused by
+    page_visible itself, which is why one call per page is the whole rule.
+    """
+    from xml.sax.saxutils import escape
+
+    now = datetime.now(timezone.utc)
+    entries = [(url_for("courses.index", _external=True), None)]
+    for course in courses_service.visible_courses(None, now):
+        entries.append(
+            (
+                url_for("courses.course", course_slug=course.slug, _external=True),
+                _lastmod(course),
+            )
+        )
+        for category in courses_service.visible_categories(course, None):
+            entries.append(
+                (
+                    url_for(
+                        "courses.category",
+                        course_slug=course.slug,
+                        category_slug=category.slug,
+                        _external=True,
+                    ),
+                    _lastmod(category),
+                )
+            )
+        for page in courses_service.pages.list_for_course(course.id):
+            if not courses_service.page_visible(page, None, now):
+                continue
+            entries.append(
+                (
+                    url_for(
+                        "courses.page",
+                        course_slug=course.slug,
+                        page_slug=page.slug,
+                        _external=True,
+                    ),
+                    _lastmod(page),
+                )
+            )
+
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, lastmod in entries:
+        lines.append("  <url>")
+        lines.append(f"    <loc>{escape(loc)}</loc>")
+        if lastmod:
+            lines.append(f"    <lastmod>{lastmod}</lastmod>")
+        lines.append("  </url>")
+    lines.append("</urlset>")
+    return Response("\n".join(lines), mimetype="application/xml")
+
+
 def register_public_routes(state):
     """Build the reading URLs out of the product's configuration.
 
@@ -369,6 +478,9 @@ def register_public_routes(state):
     # every screen and its URL has to be shareable.
     state.add_url_rule(f"/{path}/search", endpoint="search", view_func=search)
     state.add_url_rule(f"/{path}", endpoint="index", view_func=course_index)
+    # At the root, because that is where a crawler looks for it without
+    # being told, and robots.txt conventions point there too.
+    state.add_url_rule("/sitemap.xml", endpoint="sitemap", view_func=sitemap)
     state.add_url_rule(
         f"/{path}/<course_slug>", endpoint="course", view_func=course_detail
     )

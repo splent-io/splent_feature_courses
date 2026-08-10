@@ -86,8 +86,7 @@ def test_a_course_describes_itself_with_its_description(
 
     assert response.status_code == 200
     assert (
-        b'name="description" '
-        b'content="Everything the subject publishes, week by week."'
+        b'name="description" content="Everything the subject publishes, week by week."'
     ) in response.data
 
 
@@ -103,8 +102,7 @@ def test_a_category_borrows_the_course_description(test_client, test_app, materi
 
     assert response.status_code == 200
     assert (
-        b'name="description" '
-        b'content="Everything the subject publishes, week by week."'
+        b'name="description" content="Everything the subject publishes, week by week."'
     ) in response.data
 
 

@@ -168,9 +168,7 @@ def test_a_page_whose_moment_has_passed_is_listed(test_client, test_app, wiki):
     assert _page_path(test_app, wiki["course_slug"], wiki["withheld_slug"]) in entries
 
 
-def test_a_withheld_category_keeps_its_released_pages_out(
-    test_client, test_app, wiki
-):
+def test_a_withheld_category_keeps_its_released_pages_out(test_client, test_app, wiki):
     """Sensitive material is scheduled on the branch, not leaf by leaf."""
     _withhold(test_app, Category, wiki["category_id"], hidden=True)
 
@@ -183,9 +181,7 @@ def test_a_withheld_category_keeps_its_released_pages_out(
     )
 
 
-def test_a_hidden_course_disappears_with_everything_in_it(
-    test_client, test_app, wiki
-):
+def test_a_hidden_course_disappears_with_everything_in_it(test_client, test_app, wiki):
     _withhold(test_app, Course, wiki["course_id"], hidden=True)
 
     entries = _entries(test_client.get("/sitemap.xml"))
@@ -216,8 +212,7 @@ def test_a_staff_cookie_does_not_widen_the_sitemap(test_client, test_app, wiki):
 
     assert as_staff == anonymous
     assert (
-        _page_path(test_app, wiki["course_slug"], wiki["withheld_slug"])
-        not in as_staff
+        _page_path(test_app, wiki["course_slug"], wiki["withheld_slug"]) not in as_staff
     )
 
 

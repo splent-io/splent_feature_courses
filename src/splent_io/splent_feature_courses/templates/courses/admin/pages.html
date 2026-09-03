@@ -1,5 +1,5 @@
 {% extends "base_template.html" %}
-{% from "courses/admin/_form.html" import flashes, state_badge with context %}
+{% from "courses/admin/_form.html" import flashes, state_badge, delete_button with context %}
 
 {% block title %}{{ _('Pages') }}{% endblock %}
 
@@ -11,9 +11,11 @@
     </td>
     <td style="width:180px">{{ state_badge(page) }}</td>
     <td style="width:190px" class="text-muted small">{{ (page.updated_at or page.created_at) | course_datetime }}</td>
-    <td style="width:210px" class="text-end">
+    <td style="width:250px" class="text-end">
         <a href="{{ page_url(page.course, page) }}" class="btn btn-sm btn-outline-secondary">{{ _('View') }}</a>
         <a href="{{ url_for('courses.admin_page_history', page_id=page.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('History') }}</a>
+        {{ delete_button(url_for('courses.admin_page_delete', page_id=page.id), confirm_form,
+                         _('Remove this page for good?')) }}
     </td>
 </tr>
 {% endmacro %}

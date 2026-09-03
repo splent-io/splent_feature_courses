@@ -957,6 +957,7 @@ def admin_pages():
         term=term,
         course_id=course_id,
         across_years=across_years,
+        confirm_form=ConfirmForm(),
     )
 
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-03 16:48+0000\n"
+"POT-Creation-Date: 2026-09-03 17:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -95,7 +95,7 @@ msgid "File"
 msgstr ""
 
 #: src/splent_io/splent_feature_courses/forms.py:130
-#: src/splent_io/splent_feature_courses/routes.py:1080
+#: src/splent_io/splent_feature_courses/routes.py:1081
 msgid "Choose a file to upload."
 msgstr ""
 
@@ -123,7 +123,7 @@ msgstr ""
 
 #: src/splent_io/splent_feature_courses/hooks.py:33
 #: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:4
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:24
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:26
 msgid "Pages"
 msgstr ""
 
@@ -197,8 +197,8 @@ msgstr ""
 
 #: src/splent_io/splent_feature_courses/routes.py:707
 #: src/splent_io/splent_feature_courses/routes.py:779
-#: src/splent_io/splent_feature_courses/routes.py:1106
-#: src/splent_io/splent_feature_courses/routes.py:1124
+#: src/splent_io/splent_feature_courses/routes.py:1107
+#: src/splent_io/splent_feature_courses/routes.py:1125
 #, python-format
 msgid "Removed %(name)s."
 msgstr ""
@@ -214,18 +214,18 @@ msgstr ""
 msgid "Saved %(name)s. The previous version is kept in the history."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/routes.py:1059
+#: src/splent_io/splent_feature_courses/routes.py:1060
 #, python-format
 msgid ""
 "Restored the version from %(moment)s. What the page said before is kept "
 "in the history."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/routes.py:1087
+#: src/splent_io/splent_feature_courses/routes.py:1088
 msgid "That file could not be stored."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/routes.py:1089
+#: src/splent_io/splent_feature_courses/routes.py:1090
 #, python-format
 msgid "Attached %(name)s."
 msgstr ""
@@ -254,7 +254,7 @@ msgstr ""
 msgid "Withheld"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:96
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:98
 #: src/splent_io/splent_feature_courses/templates/courses/category.html:23
 #: src/splent_io/splent_feature_courses/templates/courses/course.html:30
 msgid "Nothing here yet."
@@ -336,7 +336,7 @@ msgstr ""
 
 #: src/splent_io/splent_feature_courses/templates/courses/admin/activity.html:20
 #: src/splent_io/splent_feature_courses/templates/courses/admin/files.html:52
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:117
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:119
 msgid "Page"
 msgstr ""
 
@@ -349,7 +349,7 @@ msgstr ""
 #: src/splent_io/splent_feature_courses/templates/courses/admin/courses.html:24
 #: src/splent_io/splent_feature_courses/templates/courses/admin/files.html:55
 #: src/splent_io/splent_feature_courses/templates/courses/admin/page_history.html:33
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:120
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:122
 msgid "Actions"
 msgstr ""
 
@@ -570,6 +570,21 @@ msgstr ""
 msgid "Optional, defaults to the file name"
 msgstr ""
 
+#: src/splent_io/splent_feature_courses/templates/courses/admin/page_form.html:120
+msgid "Delete this page"
+msgstr ""
+
+#: src/splent_io/splent_feature_courses/templates/courses/admin/page_form.html:121
+msgid ""
+"It goes for good, with its files and its history. Hiding it instead keeps"
+" it for you and takes it away from readers."
+msgstr ""
+
+#: src/splent_io/splent_feature_courses/templates/courses/admin/page_form.html:124
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:18
+msgid "Remove this page for good?"
+msgstr ""
+
 #: src/splent_io/splent_feature_courses/templates/courses/admin/page_history.html:4
 #, python-format
 msgid "History of %(name)s"
@@ -640,78 +655,78 @@ msgstr ""
 msgid "This version, as a reader would have seen it"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:27
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:29
 #, python-format
 msgid ""
 "What %(course)s is made of. Adding a page puts it in the section you "
 "choose."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:29
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:31
 msgid "Every page in this wiki, most recently edited first."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:41
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:43
 msgid "Academic year"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:49
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:51
 msgid "Find a page by title"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:51
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:53
 msgid "Vagrant, exam, lab 5…"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:54
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:56
 msgid "Search"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:56
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:58
 msgid "Back to this year"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:62
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:64
 msgid "Search across every year instead"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:76
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:78
 msgid "Not in any section"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:77
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:79
 #, python-format
 msgid "%(num)d page"
 msgid_plural "%(num)d pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:83
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:85
 msgid "New page here"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:104
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:106
 #, python-format
 msgid "%(course)s has no sections yet."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:105
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:107
 msgid "Add its sections first."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:118
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:120
 msgid "State"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:119
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:121
 msgid "Last edited"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:128
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:130
 msgid "No page matches that. Try a shorter word."
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:139
+#: src/splent_io/splent_feature_courses/templates/courses/admin/pages.html:141
 msgid ""
 "Showing the 200 most recently edited. Narrow the search to see further "
 "back."

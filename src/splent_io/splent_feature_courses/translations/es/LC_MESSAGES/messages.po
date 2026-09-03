@@ -746,3 +746,12 @@ msgstr "De qué se compone %(course)s. Al añadir una página, va a la sección 
 
 msgid "These files could not be copied and are missing from the new course: %(names)s"
 msgstr "Estos ficheros no se pudieron copiar y faltan en el curso nuevo. %(names)s"
+
+msgid "Delete this page"
+msgstr "Borrar esta página"
+
+msgid "It goes for good, with its files and its history. Hiding it instead keeps it for you and takes it away from readers."
+msgstr "Se va para siempre, con sus ficheros y su historial. Ocultarla la conserva para ti y se la quita a los lectores."
+
+msgid "Remove this page for good?"
+msgstr "¿Borrar esta página definitivamente?"

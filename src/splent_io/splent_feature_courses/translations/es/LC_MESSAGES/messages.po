@@ -699,3 +699,50 @@ msgstr ""
 
 msgid "Edit this page"
 msgstr "Editar esta página"
+
+msgid "Every page in this wiki, most recently edited first."
+msgstr "Todas las páginas de esta wiki, la editada más recientemente primero."
+
+msgid "Academic year"
+msgstr "Curso académico"
+
+msgid "Find a page by title"
+msgstr "Buscar una página por su título"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Back to this year"
+msgstr "Volver a este curso"
+
+msgid "Search across every year instead"
+msgstr "Buscar en todos los cursos"
+
+msgid "Not in any section"
+msgstr "Sin sección"
+
+msgid "%(num)d page"
+msgid_plural "%(num)d pages"
+msgstr[0] "%(num)d página"
+msgstr[1] "%(num)d páginas"
+
+msgid "New page here"
+msgstr "Nueva página aquí"
+
+msgid "%(course)s has no sections yet."
+msgstr "%(course)s todavía no tiene secciones."
+
+msgid "Add its sections first."
+msgstr "Añade primero sus secciones."
+
+msgid "No page matches that. Try a shorter word."
+msgstr "Ninguna página coincide. Prueba con una palabra más corta."
+
+msgid "Copied into %(name)s: %(pages)s page(s) and %(files)s file(s)."
+msgstr "Copiado en %(name)s. %(pages)s página(s) y %(files)s fichero(s)."
+
+msgid "What %(course)s is made of. Adding a page puts it in the section you choose."
+msgstr "De qué se compone %(course)s. Al añadir una página, va a la sección que elijas."
+
+msgid "These files could not be copied and are missing from the new course: %(names)s"
+msgstr "Estos ficheros no se pudieron copiar y faltan en el curso nuevo. %(names)s"

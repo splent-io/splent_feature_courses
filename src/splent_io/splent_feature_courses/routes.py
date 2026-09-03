@@ -910,20 +910,53 @@ def admin_page_new_picker():
 @courses_bp.route("/admin/courses/pages")
 @role_required(*STAFF_ROLES)
 def admin_pages():
-    """Every page in the wiki, flat, filtered, newest edit first.
+    """The pages of one course, read as its structure. One year at a time.
 
-    The screen that was missing. Until now a page could only be reached by
-    remembering which of fourteen years it was under and clicking through,
-    which is the friction that makes staff stop editing.
+    This opened on every page in the wiki, newest edit first, which on a
+    fourteen-year course meant a professor teaching this year met a wall of
+    last year's material and had to filter before doing anything. It now
+    opens on the year being taught and lays the pages out under the sections
+    they belong to, which is how the person writing them thinks of them, with
+    a way to add one to a section right there.
+
+    Searching across every year is still one click away, because "the page
+    about Vagrant, I forget which year" is the other real question this
+    screen answers.
     """
     term = (request.args.get("q") or "").strip()
     course_id = request.args.get("course", type=int)
+    across_years = request.args.get("scope") == "all"
+
+    courses = courses_service.visible_courses(current_user)
+    if course_id is None and not across_years:
+        newest = courses_service.newest_course()
+        course_id = newest.id if newest else None
+    course = next((c for c in courses if c.id == course_id), None)
+
+    # One course: its own sections, in the order the course shows them, with
+    # the pages that belong to none last rather than lost.
+    sections = []
+    if course is not None and not term:
+        pages_by_category = {}
+        for page in courses_service.pages.list_for_course(course.id):
+            pages_by_category.setdefault(page.category_id, []).append(page)
+        for category in courses_service.categories.list_for_course(course.id):
+            sections.append((category, pages_by_category.pop(category.id, [])))
+        loose = [p for pages in pages_by_category.values() for p in pages]
+        if loose:
+            sections.append((None, loose))
+
     return render_template(
         "courses/admin/pages.html",
-        pages=courses_service.pages.search_all(term=term, course_id=course_id),
-        courses=courses_service.visible_courses(current_user),
+        sections=sections,
+        pages=courses_service.pages.search_all(term=term, course_id=course_id)
+        if (term or across_years or course is None)
+        else [],
+        courses=courses,
+        course=course,
         term=term,
         course_id=course_id,
+        across_years=across_years,
     )
 
 

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+from datetime import datetime, timezone
+
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
@@ -14,25 +17,47 @@ from splent_io.splent_feature_courses.models import (
 from splent_framework.repositories.BaseRepository import BaseRepository
 from sqlalchemy import func
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+# An academic year, wherever it is written: "EGC 2026/2027", "isia-2026-2027",
+# "egc-20262027". Only the first half is needed, since the second is the same
+# year plus one.
+_YEAR = re.compile(r"(?<!\d)(20\d{2})\s*[/-]?\s*20\d{2}(?!\d)")
+
+
+def _recency(course) -> tuple[int, object]:
+    """What makes one course newer than another: its year, then its age."""
+    for text in (course.name or "", course.slug or ""):
+        match = _YEAR.search(text)
+        if match:
+            return (int(match.group(1)), course.created_at or _EPOCH)
+    return (0, course.created_at or _EPOCH)
+
 
 class CourseRepository(BaseRepository):
     def __init__(self):
         super().__init__(Course)
 
     def list_newest_first(self) -> list[Course]:
-        """Newest course first.
+        """Newest academic year first.
 
-        The names sort chronologically on their own (EGC 2013/2014 through
-        EGC 2025/2026), so ordering by name descending keeps working every
-        September with nothing to maintain.
+        This ordered by name descending, on the assumption that the names sort
+        chronologically on their own. They do, until a course is named anything
+        else: a copy called "EGC 2026/2027 (borrador)" or a course for another
+        subject sorts above the year being taught, and the back office then
+        opens on it. The year is read out of the name or the slug instead, so
+        what decides the order is the thing that actually means "newer", and a
+        course whose name carries no year falls back to when it was created.
         """
-        return Course.query.order_by(Course.name.desc()).all()
+        return sorted(Course.query.all(), key=_recency, reverse=True)
 
     def get_by_slug(self, slug: str) -> Course | None:
         return Course.query.filter_by(slug=slug).first()
 
     def newest(self) -> Course | None:
-        return Course.query.order_by(Course.name.desc()).first()
+        courses = self.list_newest_first()
+        return courses[0] if courses else None
 
     def slug_exists(self, slug: str) -> bool:
         return Course.query.filter_by(slug=slug).first() is not None

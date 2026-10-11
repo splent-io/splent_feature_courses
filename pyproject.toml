@@ -7,6 +7,8 @@ name = "splent_feature_courses"
 version = "0.12.0"
 readme = "README.md"
 requires-python = ">=3.13"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
 
 # Page bodies are markdown that was migrated out of an older wiki, so the
 # reader has to cope with GitHub-flavoured syntax and with the raw HTML

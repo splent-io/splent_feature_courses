@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-03 17:09+0000\n"
+"POT-Creation-Date: 2026-09-03 17:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -145,16 +145,36 @@ msgstr ""
 msgid "Wiki"
 msgstr ""
 
-#: src/splent_io/splent_feature_courses/hooks.py:169
-msgid "Edit this page"
+#: src/splent_io/splent_feature_courses/hooks.py:172
+#: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:4
+#: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:8
+#: src/splent_io/splent_feature_courses/templates/courses/admin/courses.html:12
+msgid "New course"
 msgstr ""
 
 #: src/splent_io/splent_feature_courses/hooks.py:185
+msgid "Edit this page"
+msgstr ""
+
+#: src/splent_io/splent_feature_courses/hooks.py:192
+msgid "Edit the section"
+msgstr ""
+
+#: src/splent_io/splent_feature_courses/hooks.py:206
+msgid "Edit this section"
+msgstr ""
+
+#: src/splent_io/splent_feature_courses/hooks.py:213
+#: src/splent_io/splent_feature_courses/hooks.py:228
 #: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:45
 #: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:61
 #: src/splent_io/splent_feature_courses/templates/courses/admin/page_form.html:4
 #: src/splent_io/splent_feature_courses/templates/courses/admin/page_form.html:9
 msgid "New page"
+msgstr ""
+
+#: src/splent_io/splent_feature_courses/hooks.py:223
+msgid "Edit this course"
 msgstr ""
 
 #: src/splent_io/splent_feature_courses/routes.py:226
@@ -392,12 +412,6 @@ msgstr ""
 #: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:35
 #: src/splent_io/splent_feature_courses/templates/courses/admin/page_form.html:59
 msgid "Cancel"
-msgstr ""
-
-#: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:4
-#: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:8
-#: src/splent_io/splent_feature_courses/templates/courses/admin/courses.html:12
-msgid "New course"
 msgstr ""
 
 #: src/splent_io/splent_feature_courses/templates/courses/admin/course_form.html:9

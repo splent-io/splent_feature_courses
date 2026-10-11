@@ -138,14 +138,23 @@ register_template_hook("layout.head.css", courses_editor_css)
 register_template_hook("layout.scripts", courses_editor_js)
 
 
-def admin_bar_context():
-    """The link that edits what the reader is looking at.
+def _link(endpoint, label, **values):
+    return f'<a href="{url_for(endpoint, **values)}">{escape(label)}</a>'
 
-    WordPress's habit, carried over: staff reading a page get "Edit this
-    page" in the bar, staff inside a course or category get "New page"
-    already pointed there. Any lookup that fails resolves to no link
-    rather than a broken layout, because this renders on every public
-    page.
+
+def admin_bar_context():
+    """What can be edited about the thing being read, from the page itself.
+
+    Wikipedia's habit, and WordPress's: an editor reading the site should
+    never have to go to the back office and find again what is already in
+    front of them. So every level offers the two things worth doing there,
+    editing what you are looking at and adding what goes inside it: a page
+    offers itself and its section, a section offers itself and a new page
+    already pointed at it, a course offers itself and a new page, and the
+    index of courses offers a new course.
+
+    Any lookup that fails resolves to no link rather than a broken layout,
+    because this renders on every public page.
     """
     user = current_user
     if not (
@@ -157,35 +166,71 @@ def admin_bar_context():
     try:
         endpoint = request.endpoint
         args = request.view_args or {}
-        if endpoint == "courses.page":
-            course = courses_service.course_by_slug(args["course_slug"])
-            page = (
-                courses_service.page_by_slug(course, args["page_slug"])
-                if course
-                else None
-            )
-            if page:
-                href = url_for("courses.admin_page_edit", page_id=page.id)
-                return f'<a href="{href}">{escape(_("Edit this page"))}</a>'
-        elif endpoint in ("courses.course", "courses.category"):
+        links = []
+
+        if endpoint == "courses.index":
+            links.append(_link("courses.admin_course_new", _("New course")))
+
+        elif endpoint in ("courses.course", "courses.category", "courses.page"):
             course = courses_service.course_by_slug(args["course_slug"])
             if not course:
                 return ""
-            href = url_for("courses.admin_page_new", course_id=course.id)
-            if endpoint == "courses.category":
+
+            if endpoint == "courses.page":
+                page = courses_service.page_by_slug(course, args["page_slug"])
+                if not page:
+                    return ""
+                links.append(
+                    _link(
+                        "courses.admin_page_edit", _("Edit this page"), page_id=page.id
+                    )
+                )
+                if page.category_id:
+                    links.append(
+                        _link(
+                            "courses.admin_category_edit",
+                            _("Edit the section"),
+                            category_id=page.category_id,
+                        )
+                    )
+
+            elif endpoint == "courses.category":
                 category = courses_service.category_by_slug(
                     course, args["category_slug"]
                 )
-                if category:
-                    href = url_for(
+                if not category:
+                    return ""
+                links.append(
+                    _link(
+                        "courses.admin_category_edit",
+                        _("Edit this section"),
+                        category_id=category.id,
+                    )
+                )
+                links.append(
+                    _link(
                         "courses.admin_page_new",
+                        _("New page"),
                         course_id=course.id,
                         category=category.id,
                     )
-            return f'<a href="{href}">{escape(_("New page"))}</a>'
+                )
+
+            else:
+                links.append(
+                    _link(
+                        "courses.admin_course_edit",
+                        _("Edit this course"),
+                        course_id=course.id,
+                    )
+                )
+                links.append(
+                    _link("courses.admin_page_new", _("New page"), course_id=course.id)
+                )
+
+        return "".join(links)
     except (BuildError, KeyError):
         return ""
-    return ""
 
 
 register_template_hook("admin.bar.context", admin_bar_context)

@@ -929,8 +929,15 @@ def admin_pages():
 
     courses = courses_service.visible_courses(current_user)
     if course_id is None and not across_years:
-        newest = courses_service.newest_course()
-        course_id = newest.id if newest else None
+        # The year being taught, which is the newest one students can see. A
+        # draft for a later year, or one hidden because it was created by
+        # mistake, sorts above it and is the wrong place to land: it is empty
+        # and nobody is teaching it. Every course is still one click away in
+        # the list, and a wiki whose courses are all withheld falls back to
+        # the newest of those rather than showing nothing.
+        published = [c for c in courses if courses_service.course_visible(c, None)]
+        landing = (published or courses or [None])[0]
+        course_id = landing.id if landing else None
     course = next((c for c in courses if c.id == course_id), None)
 
     # One course: its own sections, in the order the course shows them, with

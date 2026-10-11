@@ -755,3 +755,12 @@ msgstr "Se va para siempre, con sus ficheros y su historial. Ocultarla la conser
 
 msgid "Remove this page for good?"
 msgstr "¿Borrar esta página definitivamente?"
+
+msgid "Edit the section"
+msgstr "Editar la sección"
+
+msgid "Edit this section"
+msgstr "Editar esta sección"
+
+msgid "Edit this course"
+msgstr "Editar este curso"

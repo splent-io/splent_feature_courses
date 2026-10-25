@@ -10,18 +10,11 @@ requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
-# Page bodies are markdown that was migrated out of an older wiki, so the
-# reader has to cope with GitHub-flavoured syntax and with the raw HTML
-# already sitting in those bodies. markdown-it-py reads both; nh3 cuts the
-# result down to an allowlist, because "written by staff" is not the same
-# as "safe to mark as trusted HTML" once the source is an import.
 dependencies = [
     "splent_framework>=1.9.0",
     "markdown-it-py[linkify]>=3.0",
     "mdit-py-plugins>=0.4",
     "nh3>=0.2",
-    # Reading a BookStack whose authors used the visual editor, which is the
-    # one it ships as the default. Those pages have no markdown at all.
     "markdownify>=0.13",
 ]
 
@@ -36,12 +29,6 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.15.0"
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Do not edit manually — re-run `splent feature:contract --write` to refresh.
-# Preserved across refreshes: description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "courses feature"
 archetype = "full"
@@ -81,10 +68,6 @@ models    = ["Category", "Course", "Page", "PageAttachment", "PageRevision"]
 hooks     = ["admin.bar.context", "layout.authenticated_sidebar", "layout.head.css", "layout.scripts"]
 routes    = true
 
-# ── Configuration ─────────────────────────────────────────────────────────
-# What this feature reads from the environment, and what it falls back to.
-# A product overrides any of these in its own [tool.splent.config]; it does
-# not copy them.
 [tool.splent.config]
 # The words the material is served under. Spanish by default because that
 # is what the products of this line are taught in, and a URL is read by

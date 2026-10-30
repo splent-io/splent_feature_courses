@@ -17,9 +17,8 @@
         <a href="{{ url_for('courses.admin_page_edit', page_id=page.id) }}" class="btn btn-outline-secondary">{{ _('Back to the page') }}</a>
         {# Restoring is a POST with a token, like every other change: a
            GET that rewrote a page would be rewritten by a crawler. #}
-        <form method="POST"
-              action="{{ url_for('courses.admin_page_restore', page_id=page.id, revision_id=revision.id) }}"
-              onsubmit="return confirm('{{ _('Put this version back? What the page says now is kept in the history.') }}');">
+        <form data-confirm="{{ _('Put this version back? What the page says now is kept in the history.') }}" method="POST"
+              action="{{ url_for('courses.admin_page_restore', page_id=page.id, revision_id=revision.id) }}">
             {{ confirm_form.hidden_tag() }}
             <button type="submit" class="btn btn-primary">{{ _('Restore this version') }}</button>
         </form>

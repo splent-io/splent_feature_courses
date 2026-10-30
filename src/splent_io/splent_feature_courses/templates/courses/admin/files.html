@@ -71,10 +71,9 @@
                     <td>{{ state_badge(attachment.page) }}</td>
                     <td class="text-end">
                         <a href="/media/file/{{ attachment.media_item_id }}" class="btn btn-sm btn-outline-secondary">{{ _('Open') }}</a>
-                        <form method="POST"
+                        <form data-confirm-tone="danger" data-confirm="{{ _('Remove this file? The stored copy goes with it.') }}" method="POST"
                               action="{{ url_for('courses.admin_page_detach', attachment_id=attachment.id) }}"
-                              class="d-inline"
-                              onsubmit="return confirm('{{ _('Remove this file? The stored copy goes with it.') }}');">
+                              class="d-inline">
                             {{ confirm_form.hidden_tag() }}
                             <input type="hidden" name="back" value="files">
                             <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>

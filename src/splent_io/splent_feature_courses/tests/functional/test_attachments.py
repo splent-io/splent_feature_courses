@@ -13,6 +13,7 @@ sending anything.
 """
 
 import io
+import re
 
 import pytest
 from werkzeug.datastructures import FileStorage
@@ -100,7 +101,7 @@ def test_the_refusal_looks_like_a_file_that_does_not_exist(test_client, attached
     withheld = test_client.get(f"/media/file/{attached['media_item_id']}")
     missing = test_client.get("/media/file/999999")
     assert withheld.status_code == missing.status_code == 404
-    assert withheld.data == missing.data
+    assert _page(withheld) == _page(missing)
 
 
 def test_an_ordinary_account_is_refused_too(test_client, attached):
@@ -141,3 +142,9 @@ def test_the_file_is_stored_outside_the_static_directory(test_app, attached):
         assert item.access == "restricted"
         assert item.owner_feature == "courses"
         assert not item.url.startswith("/static/")
+
+
+def _page(response) -> bytes:
+    """The page as a reader compares it: the nonce of the
+    Content-Security-Policy is new on every response, missing or not."""
+    return re.sub(rb' nonce="[^"]*"', b"", response.data)

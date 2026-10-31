@@ -12,6 +12,7 @@ feature has never served: the URL words come from configuration, and they
 default to Spanish.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -128,7 +129,7 @@ def test_a_hidden_course_answers_the_same_as_a_missing_one(
     assert missing.status_code == 404
     # Byte for byte: a difference here is what tells a student the course
     # exists and is being kept from them.
-    assert withheld.data == missing.data
+    assert _page(withheld) == _page(missing)
 
 
 def test_a_hidden_course_is_absent_from_the_listing(test_client, test_app, material):
@@ -290,3 +291,9 @@ def test_the_preview_is_not_for_readers(test_client, test_app, material):
     who can already write pages and to nobody else."""
     response = test_client.post("/admin/courses/preview", data={"body_md": "# x"})
     assert response.status_code in (302, 401, 403)
+
+
+def _page(response) -> bytes:
+    """The page as a reader compares it: the nonce of the
+    Content-Security-Policy is new on every response, missing or not."""
+    return re.sub(rb' nonce="[^"]*"', b"", response.data)

@@ -293,6 +293,26 @@ def test_the_preview_is_not_for_readers(test_client, test_app, material):
     assert response.status_code in (302, 401, 403)
 
 
+def test_copying_a_course_says_what_came_across(test_client, test_app, material):
+    """The message after a copy counts its pages. It said 0 every time: the
+    route read the report through the service proxy, which hands out a new,
+    empty service for every attribute."""
+    _as_staff(test_client)
+
+    response = test_client.post(
+        f"/admin/courses/{material['course_id']}/copy",
+        data={"name": "Subject 2027/2028"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    # In whatever language the product speaks: the course's one page and
+    # no file, in that order, in the message that names the copy.
+    html = response.get_data(as_text=True)
+    message = re.search(r"Subject 2027/2028\W+(\d+)\D+(\d+)", html)
+    assert message and message.groups() == ("1", "0")
+
+
 def _page(response) -> bytes:
     """The page as a reader compares it: the nonce of the
     Content-Security-Policy is new on every response, missing or not."""

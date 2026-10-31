@@ -664,15 +664,19 @@ def admin_course_copy(course_id):
     if not form.validate_on_submit():
         flash(_("A name is required to copy a course."), "danger")
         return redirect(url_for("courses.admin_index"))
+    # One service for the copy and its report. The proxy builds a new one
+    # for every attribute asked of it, so the report read through it was
+    # always a fresh, empty one.
+    service = courses_service._get_current_object()
     try:
-        copy = courses_service.copy_course(course, form.name.data.strip())
+        copy = service.copy_course(course, form.name.data.strip())
     except ValueError as error:
         flash(str(error), "danger")
         return redirect(url_for("courses.admin_index"))
     # Say what came across. "Copied" on its own was true of a copy that
     # silently left every file behind, and the person reading it had no
     # reason to go and check.
-    report = courses_service.last_copy_report
+    report = service.last_copy_report
     flash(
         _(
             "Copied into %(name)s: %(pages)s page(s) and %(files)s file(s).",

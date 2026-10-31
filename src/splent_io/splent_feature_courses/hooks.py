@@ -13,7 +13,7 @@ from werkzeug.routing import BuildError
 
 from splent_framework.hooks.template_hooks import register_template_hook
 from splent_framework.services.service_locator import service_proxy
-from splent_io.splent_feature_courses.services import STAFF_ROLES
+from splent_framework.roles import PANEL_ROLES
 
 courses_service = service_proxy("CoursesService")
 
@@ -160,7 +160,7 @@ def admin_bar_context():
     if not (
         user
         and getattr(user, "is_authenticated", False)
-        and user.has_role(*STAFF_ROLES)
+        and user.has_role(*PANEL_ROLES)
     ):
         return ""
     try:

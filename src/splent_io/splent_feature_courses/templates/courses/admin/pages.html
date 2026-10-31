@@ -41,7 +41,7 @@
     <div class="card-body row g-2 align-items-end">
         <div class="col-md-4">
             <label class="form-label" for="course">{{ _('Academic year') }}</label>
-            <select class="form-select" id="course" name="course" onchange="this.form.submit()">
+            <select class="form-select" id="course" name="course" data-submit-on-change>
                 {% for c in courses %}
                 <option value="{{ c.id }}" {{ 'selected' if course_id == c.id }}>{{ c.name }}</option>
                 {% endfor %}

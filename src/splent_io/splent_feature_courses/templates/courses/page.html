@@ -1,5 +1,6 @@
 {% extends "public_base.html" %}
 {% from "courses/_visibility.html" import withheld_badge %}
+{% set meta_description = page.body_md | summary %}
 
 {% block title %}{{ page.name }} · {{ course.name }} · {{ site.name }}{% endblock %}
 

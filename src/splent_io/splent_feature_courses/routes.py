@@ -18,7 +18,6 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from flask import (
-    Response,
     abort,
     current_app,
     flash,
@@ -47,12 +46,12 @@ from splent_io.splent_feature_courses.forms import (
     PageForm,
 )
 from splent_io.splent_feature_courses.services import (
-    STAFF_ROLES,
     local_timezone,
     meta_description,
     slugify,
 )
 from splent_framework.decorators.decorators import role_required
+from splent_framework.roles import PANEL_ROLES
 from splent_framework.services.service_locator import service_proxy
 
 courses_service = service_proxy("CoursesService")
@@ -383,8 +382,9 @@ def _lastmod(item) -> str | None:
     return moment.date().isoformat()
 
 
-def sitemap():
-    """Every public URL of the wiki, for crawlers.
+def sitemap_entries():
+    """Every public URL of the wiki, for crawlers: the courses' part of the
+    site's sitemap (splent_framework.sitemap), registered in init_feature.
 
     Always the anonymous reader's view, whoever asks. A sitemap is fetched
     by a crawler and cached for days, and the one thing it must never do
@@ -399,8 +399,6 @@ def sitemap():
     from. A page inside a withheld category or course is refused by
     page_visible itself, which is why one call per page is the whole rule.
     """
-    from xml.sax.saxutils import escape
-
     now = datetime.now(timezone.utc)
     entries = [(url_for("courses.index", _external=True), None)]
     for course in courses_service.visible_courses(None, now):
@@ -436,19 +434,7 @@ def sitemap():
                     _lastmod(page),
                 )
             )
-
-    lines = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ]
-    for loc, lastmod in entries:
-        lines.append("  <url>")
-        lines.append(f"    <loc>{escape(loc)}</loc>")
-        if lastmod:
-            lines.append(f"    <lastmod>{lastmod}</lastmod>")
-        lines.append("  </url>")
-    lines.append("</urlset>")
-    return Response("\n".join(lines), mimetype="application/xml")
+    return entries
 
 
 def register_public_routes(state):
@@ -478,9 +464,6 @@ def register_public_routes(state):
     # every screen and its URL has to be shareable.
     state.add_url_rule(f"/{path}/search", endpoint="search", view_func=search)
     state.add_url_rule(f"/{path}", endpoint="index", view_func=course_index)
-    # At the root, because that is where a crawler looks for it without
-    # being told, and robots.txt conventions point there too.
-    state.add_url_rule("/sitemap.xml", endpoint="sitemap", view_func=sitemap)
     state.add_url_rule(
         f"/{path}/<course_slug>", endpoint="course", view_func=course_detail
     )
@@ -563,7 +546,7 @@ def _category_choices(course):
 
 
 @courses_bp.route("/admin/courses", methods=["GET"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_index():
     """Every academic year, withheld ones included, newest first.
 
@@ -580,7 +563,7 @@ def admin_index():
 
 
 @courses_bp.route("/admin/courses/new", methods=["GET", "POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_course_new():
     """Start a year from the product's own conventions.
 
@@ -618,7 +601,7 @@ def admin_course_new():
 
 
 @courses_bp.route("/admin/courses/<int:course_id>/edit", methods=["GET", "POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_course_edit(course_id):
     """The year itself, and the tree of what is inside it."""
     course = _course_or_404(course_id)
@@ -656,7 +639,7 @@ def admin_course_edit(course_id):
 
 
 @courses_bp.route("/admin/courses/<int:course_id>/copy", methods=["POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_course_copy(course_id):
     """Duplicate a year into the next one, everything withheld."""
     course = _course_or_404(course_id)
@@ -701,7 +684,7 @@ def admin_course_copy(course_id):
 
 
 @courses_bp.route("/admin/courses/<int:course_id>/delete", methods=["POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_course_delete(course_id):
     course = _course_or_404(course_id)
     if not ConfirmForm().validate_on_submit():
@@ -715,7 +698,7 @@ def admin_course_delete(course_id):
 @courses_bp.route(
     "/admin/courses/<int:course_id>/categories/new", methods=["GET", "POST"]
 )
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_category_new(course_id):
     course = _course_or_404(course_id)
     form = CategoryForm()
@@ -743,7 +726,7 @@ def admin_category_new(course_id):
 @courses_bp.route(
     "/admin/courses/categories/<int:category_id>/edit", methods=["GET", "POST"]
 )
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_category_edit(category_id):
     category = _category_or_404(category_id)
     form = CategoryForm(obj=category)
@@ -773,7 +756,7 @@ def admin_category_edit(category_id):
 @courses_bp.route(
     "/admin/courses/categories/<int:category_id>/delete", methods=["POST"]
 )
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_category_delete(category_id):
     category = _category_or_404(category_id)
     if not ConfirmForm().validate_on_submit():
@@ -785,7 +768,7 @@ def admin_category_delete(category_id):
 
 
 @courses_bp.route("/admin/courses/<int:course_id>/pages/new", methods=["GET", "POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_new(course_id):
     course = _course_or_404(course_id)
     form = PageForm()
@@ -820,7 +803,7 @@ def admin_page_new(course_id):
 
 
 @courses_bp.route("/admin/courses/pages/<int:page_id>/edit", methods=["GET", "POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_edit(page_id):
     page = _page_or_404(page_id)
     course = page.course
@@ -864,7 +847,7 @@ def admin_page_edit(page_id):
 
 
 @courses_bp.route("/admin/courses/preview", methods=["POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_preview():
     """The body being typed, rendered exactly as a reader will be served it.
 
@@ -897,7 +880,7 @@ def admin_preview():
 
 
 @courses_bp.route("/admin/courses/pages/new")
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_new_picker():
     """Jump from the flat pages screen straight to a course's new-page form.
 
@@ -912,7 +895,7 @@ def admin_page_new_picker():
 
 
 @courses_bp.route("/admin/courses/pages")
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_pages():
     """The pages of one course, read as its structure. One year at a time.
 
@@ -973,7 +956,7 @@ def admin_pages():
 
 
 @courses_bp.route("/admin/courses/activity")
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_activity():
     """What has been edited lately, anywhere in the wiki.
 
@@ -987,7 +970,7 @@ def admin_activity():
 
 
 @courses_bp.route("/admin/courses/files")
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_files():
     """Every file in the wiki, with the page it hangs off.
 
@@ -1010,7 +993,7 @@ def admin_files():
 
 
 @courses_bp.route("/admin/courses/pages/<int:page_id>/history")
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_history(page_id):
     """Every version this page has had, newest first."""
     page = _page_or_404(page_id)
@@ -1025,7 +1008,7 @@ def admin_page_history(page_id):
 
 
 @courses_bp.route("/admin/courses/pages/<int:page_id>/history/<int:revision_id>")
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_revision(page_id, revision_id):
     """One old version, rendered, beside what the page says now.
 
@@ -1055,7 +1038,7 @@ def admin_page_revision(page_id, revision_id):
     "/admin/courses/pages/<int:page_id>/history/<int:revision_id>/restore",
     methods=["POST"],
 )
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_restore(page_id, revision_id):
     """Put an old version back. What the page says now is archived first."""
     page = _page_or_404(page_id)
@@ -1078,7 +1061,7 @@ def admin_page_restore(page_id, revision_id):
 
 
 @courses_bp.route("/admin/courses/pages/<int:page_id>/attach", methods=["POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_attach(page_id):
     """Hang a file off a page, withheld for as long as the page is.
 
@@ -1105,7 +1088,7 @@ def admin_page_attach(page_id):
 @courses_bp.route(
     "/admin/courses/attachments/<int:attachment_id>/detach", methods=["POST"]
 )
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_detach(attachment_id):
     """Remove a file from a page, and the stored bytes with it."""
     attachment = courses_service.attachments.get_by_id(attachment_id)
@@ -1126,7 +1109,7 @@ def admin_page_detach(attachment_id):
 
 
 @courses_bp.route("/admin/courses/pages/<int:page_id>/delete", methods=["POST"])
-@role_required(*STAFF_ROLES)
+@role_required(*PANEL_ROLES)
 def admin_page_delete(page_id):
     page = _page_or_404(page_id)
     if not ConfirmForm().validate_on_submit():

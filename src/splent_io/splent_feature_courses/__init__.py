@@ -33,6 +33,13 @@ def _may_read(item, user) -> bool:
 
 
 def init_feature(app):
+    # The wiki's public pages, in the site's /sitemap.xml.
+    from splent_framework.sitemap import register_sitemap
+
+    from splent_io.splent_feature_courses.routes import sitemap_entries
+
+    register_sitemap(app, "courses", sitemap_entries)
+
     # What a new academic year is called and what it starts with. These are
     # revisited every September, by whoever teaches the subject rather than
     # by whoever deploys it, so they belong in the panel.

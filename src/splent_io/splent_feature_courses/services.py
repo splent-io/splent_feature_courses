@@ -21,10 +21,11 @@ from splent_io.splent_feature_courses.repositories import (
     PageRevisionRepository,
     WikiRepository,
 )
+from splent_framework.content import unique_slug
 from splent_framework.db import db
+from splent_framework.roles import PANEL_ROLES
 from splent_framework.services.BaseService import BaseService
 
-STAFF_ROLES = ("admin", "staff")
 
 # Sentinel so that clearing a release date is expressible: passing None
 # means "no date", omitting the argument means "leave what is there".
@@ -83,7 +84,7 @@ class CoursesService(BaseService):
             return False
         if not getattr(user, "active", False):
             return False
-        return getattr(user, "role", None) in STAFF_ROLES
+        return getattr(user, "role", None) in PANEL_ROLES
 
     # ── Visibility ───────────────────────────────────────────────────────
 
@@ -338,25 +339,23 @@ class CoursesService(BaseService):
     # ── Writing ──────────────────────────────────────────────────────────
 
     def unique_course_slug(self, base: str) -> str:
-        slug, n = base, 1
-        while self.repository.slug_exists(slug):
-            n += 1
-            slug = f"{base}-{n}"
-        return slug
+        return unique_slug(
+            value=base, fallback="course", taken=self.repository.slug_exists
+        )
 
     def unique_category_slug(self, course_id: int, base: str) -> str:
-        slug, n = base, 1
-        while self.categories.get_by_slug(course_id, slug) is not None:
-            n += 1
-            slug = f"{base}-{n}"
-        return slug
+        return unique_slug(
+            value=base,
+            fallback="category",
+            taken=lambda slug: self.categories.get_by_slug(course_id, slug) is not None,
+        )
 
     def unique_page_slug(self, course_id: int, base: str) -> str:
-        slug, n = base, 1
-        while self.pages.get_by_slug(course_id, slug) is not None:
-            n += 1
-            slug = f"{base}-{n}"
-        return slug
+        return unique_slug(
+            value=base,
+            fallback="page",
+            taken=lambda slug: self.pages.get_by_slug(course_id, slug) is not None,
+        )
 
     def create_course(
         self,

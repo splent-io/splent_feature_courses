@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_courses"
-version = "0.13.0"
+version = "0.14.0"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -57,7 +57,7 @@ verify-bookstack = { usage = "[OPTIONS]", help = "Check an import against the wi
 
 [tool.splent.contract.requires]
 features = []
-features_optional = ["media", "settings"]
+features_optional = ["admin", "media", "settings"]
 env_vars = ["COURSES_CATEGORY_SEGMENT", "COURSES_DEFAULT_CATEGORIES", "COURSES_DESCRIPTION_TEMPLATE", "COURSES_NAME_PREFIX", "COURSES_PAGE_SEGMENT", "COURSES_PATH", "COURSES_TIMEZONE"]
 signals  = []
 

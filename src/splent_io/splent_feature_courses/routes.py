@@ -360,10 +360,15 @@ def search():
         # which is what the search feature means by an empty scope.
         target = ""
 
+    # The box belongs to the search feature; a product without it has no
+    # search to hand the reader to, and the old URL is simply gone.
+    search_path = current_app.config.get("SEARCH_PATH")
+    if not search_path:
+        abort(404)
     query = {"q": term} if term else {}
     if target:
         query["scope"] = target
-    return redirect(f"/{current_app.config['SEARCH_PATH']}?{urlencode(query)}")
+    return redirect(f"/{search_path}?{urlencode(query)}")
 
 
 def _lastmod(item) -> str | None:

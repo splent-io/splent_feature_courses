@@ -214,7 +214,7 @@ def test_the_old_search_url_sends_readers_to_the_one_search_box(
 
     response = test_client.get(_path(test_app, "search"), query_string={"q": "Lab"})
 
-    assert response.status_code == 302
+    assert response.status_code == (302 if test_app.config.get("SEARCH_PATH") else 404)
     assert b"Lab 5" not in response.data
 
 

@@ -10,14 +10,6 @@
 </div>
 {% endmacro %}
 
-{% macro flashes() %}
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-    <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} py-2">{{ message }}</div>
-    {% endfor %}
-{% endwith %}
-{% endmacro %}
-
 {% macro visibility(form) %}
 {% set timezone = config['COURSES_TIMEZONE'] %}
 {# The two controls, together, with the timezone spelled out. A date typed

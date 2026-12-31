@@ -144,6 +144,30 @@ class CoursesService(BaseService):
             if self.page_visible(page, user, now)
         ]
 
+    def visible_uncategorised(self, course: Course, user=None) -> list[Page]:
+        """Visible pages of a course that no category claims.
+
+        Material imported from the old wiki does not always land in a
+        section, and a page reachable by URL but listed nowhere is a page
+        nobody finds.
+        """
+        return [
+            page
+            for page in self.uncategorised_pages(course)
+            if self.page_visible(page, user)
+        ]
+
+    def course_being_taught(self, courses: list[Course]) -> Course | None:
+        """The newest of ``courses``, newest first, that students can see.
+
+        A draft for a later year, or one hidden because it was created by
+        mistake, sorts above it and is the wrong place to land: it is empty
+        and nobody is teaching it. A wiki whose courses are all withheld
+        falls back to the newest of those rather than showing nothing.
+        """
+        published = [course for course in courses if self.course_visible(course)]
+        return (published or courses or [None])[0]
+
     def recent_pages(
         self, course: Course, user=None, limit: int = 6, now=None
     ) -> list[Page]:
@@ -288,6 +312,13 @@ class CoursesService(BaseService):
     def page_history(self, page: Page, limit: int | None = None):
         return self.revisions.list_for_page(page.id, limit=limit)
 
+    def revision_of(self, page: Page, revision_id: int):
+        return self.revisions.get_for_page(page.id, revision_id)
+
+    def recent_edits(self) -> list:
+        """What has been edited lately, anywhere in the wiki."""
+        return self.wiki.recent_revisions()
+
     # ── Reading ──────────────────────────────────────────────────────────
 
     def course_by_slug(self, slug: str) -> Course | None:
@@ -301,6 +332,60 @@ class CoursesService(BaseService):
 
     def page_by_slug(self, course: Course, slug: str) -> Page | None:
         return self.pages.get_by_slug(course.id, slug)
+
+    def category_by_id(self, category_id: int) -> Category | None:
+        return self.categories.get_by_id(category_id)
+
+    def page_by_id(self, page_id: int) -> Page | None:
+        return self.pages.get_by_id(page_id)
+
+    def attachment_by_id(self, attachment_id: int) -> PageAttachment | None:
+        return self.attachments.get_by_id(attachment_id)
+
+    # What staff see: everything, withheld or not.
+
+    def categories_of(self, course: Course) -> list[Category]:
+        return self.categories.list_for_course(course.id)
+
+    def pages_of(self, course: Course) -> list[Page]:
+        return self.pages.list_for_course(course.id)
+
+    def uncategorised_pages(self, course: Course) -> list[Page]:
+        return [page for page in self.pages_of(course) if page.category_id is None]
+
+    def sections_of(self, course: Course) -> list[tuple[Category, list[Page]]]:
+        """Each category of a course with its pages."""
+        return [
+            (category, self.pages.list_for_category(category.id))
+            for category in self.categories_of(course)
+        ]
+
+    def outline(self, course: Course) -> list[tuple[Category | None, list[Page]]]:
+        """The sections in the order the course shows them, with the pages
+        that belong to none last, under None, rather than lost."""
+        pages_by_category = {}
+        for page in self.pages_of(course):
+            pages_by_category.setdefault(page.category_id, []).append(page)
+        sections = [
+            (category, pages_by_category.pop(category.id, []))
+            for category in self.categories_of(course)
+        ]
+        loose = [page for pages in pages_by_category.values() for page in pages]
+        if loose:
+            sections.append((None, loose))
+        return sections
+
+    def pages_titled(self, term: str = "", course_id: int | None = None) -> list[Page]:
+        """Pages with ``term`` in the title, of one course or of them all."""
+        return self.pages.search_all(term=term, course_id=course_id)
+
+    def files_of(self, page: Page) -> list[PageAttachment]:
+        return self.attachments.list_for_page(page.id)
+
+    def all_files(
+        self, course_id: int | None = None, kind: str | None = None
+    ) -> list[PageAttachment]:
+        return self.wiki.all_attachments(course_id=course_id, kind=kind)
 
     def visible_attachments(self, page: Page, user=None, now=None) -> list:
         """A page's files, or nothing when the page itself is withheld."""
@@ -511,12 +596,20 @@ class CoursesService(BaseService):
             else:
                 self.last_copy_report["files"] += 1
 
+    def next_category_position(self, course: Course) -> int:
+        return self.categories.next_position(course.id)
+
+    def next_page_position(self, category_id: int | None) -> int:
+        return self.pages.next_position(category_id)
+
     def create_category(self, course: Course, name: str, **fields) -> Category:
+        """Add a section, at the end unless ``fields`` has its position."""
+        if "position" not in fields:
+            fields["position"] = self.next_category_position(course)
         category = Category(
             course_id=course.id,
             name=name,
             slug=self.unique_category_slug(course.id, slugify(name)),
-            position=self.categories.next_position(course.id),
             **fields,
         )
         db.session.add(category)
@@ -526,17 +619,28 @@ class CoursesService(BaseService):
     def create_page(
         self, course: Course, name: str, category: Category | None = None, **fields
     ) -> Page:
+        if category:
+            fields["category_id"] = category.id
+        if "position" not in fields:
+            fields["position"] = self.next_page_position(category.id) if category else 0
         page = Page(
             course_id=course.id,
-            category_id=category.id if category else None,
             name=name,
             slug=self.unique_page_slug(course.id, slugify(name)),
-            position=self.pages.next_position(category.id) if category else 0,
             **fields,
         )
         db.session.add(page)
         db.session.commit()
         return page
+
+    def update_category(self, category: Category, **fields) -> None:
+        self.categories.update(category.id, **fields)
+
+    def delete_category(self, category: Category) -> None:
+        self.categories.delete(category.id)
+
+    def delete_page(self, page: Page) -> None:
+        self.pages.delete(page.id)
 
     def rename(self, item, name: str):
         """Change a title, keeping the URL it already had.
@@ -869,25 +973,3 @@ def search_scopes(user=None) -> list[dict]:
         {"key": course.slug, "label": course.name}
         for course in CoursesService().visible_courses(user)
     ]
-
-
-def search_current_scope() -> str | None:
-    """The course the reader is looking at, or nothing.
-
-    Read here rather than by a search feature, which does not know that
-    /cursos/<slug> means a course and must never learn it: these URLs are
-    this feature's, built from its own configuration, and free to change
-    without anything else noticing.
-    """
-    from flask import has_request_context, request
-
-    if not has_request_context():
-        return None
-    path = (current_app.config.get("COURSES_PATH") or "").strip("/")
-    if not path:
-        return None
-    parts = [part for part in request.path.split("/") if part]
-    if len(parts) < 2 or parts[0] != path:
-        return None
-    slug = parts[1]
-    return slug if CoursesService().course_by_slug(slug) is not None else None

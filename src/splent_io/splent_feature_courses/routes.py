@@ -48,7 +48,6 @@ from splent_io.splent_feature_courses.forms import (
 from splent_io.splent_feature_courses.services import (
     local_timezone,
     meta_description,
-    slugify,
 )
 from splent_framework.decorators.decorators import role_required
 from splent_framework.roles import PANEL_ROLES
@@ -183,20 +182,6 @@ def _sections(course):
     ]
 
 
-def _uncategorised(course):
-    """Visible pages of a course that no category claims.
-
-    Material imported from the old wiki does not always land in a
-    section, and a page reachable by URL but listed nowhere is a page
-    nobody finds.
-    """
-    return [
-        page
-        for page in courses_service.pages.list_for_course(course.id)
-        if page.category_id is None and courses_service.page_visible(page, current_user)
-    ]
-
-
 def _attachment_links(page):
     """A page's visible files as (label, href) rows.
 
@@ -278,7 +263,7 @@ def course_detail(course_slug):
         "courses/course.html",
         course=course,
         sections=_sections(course),
-        uncategorised=_uncategorised(course),
+        uncategorised=courses_service.visible_uncategorised(course, current_user),
         breadcrumb=_trail(course),
         **_described(course.description),
     )
@@ -322,7 +307,7 @@ def page_detail(course_slug, page_slug):
         # beside it: everything it holds, and what moved lately. Both are
         # about the course this page belongs to, whichever page that is.
         sections=_sections(course),
-        uncategorised=_uncategorised(course),
+        uncategorised=courses_service.visible_uncategorised(course, current_user),
         recent=courses_service.recent_pages(course, current_user),
         # A page is written material with an author and a date, which is
         # what the Open Graph vocabulary calls an article. The excerpt
@@ -425,7 +410,7 @@ def sitemap_entries():
                     _lastmod(category),
                 )
             )
-        for page in courses_service.pages.list_for_course(course.id):
+        for page in courses_service.pages_of(course):
             if not courses_service.page_visible(page, None, now):
                 continue
             entries.append(
@@ -510,14 +495,14 @@ def _course_or_404(course_id: int):
 
 
 def _category_or_404(category_id: int):
-    category = courses_service.categories.get_by_id(category_id)
+    category = courses_service.category_by_id(category_id)
     if category is None:
         abort(404)
     return category
 
 
 def _page_or_404(page_id: int):
-    page = courses_service.pages.get_by_id(page_id)
+    page = courses_service.page_by_id(page_id)
     if page is None:
         abort(404)
     return page
@@ -545,7 +530,7 @@ def _category_choices(course):
     choices = [("", _("No category"))]
     choices += [
         (str(category.id), category.name)
-        for category in courses_service.categories.list_for_course(course.id)
+        for category in courses_service.categories_of(course)
     ]
     return choices
 
@@ -630,15 +615,8 @@ def admin_course_edit(course_id):
         "courses/admin/course_form.html",
         form=form,
         course=course,
-        sections=[
-            (category, courses_service.pages.list_for_category(category.id))
-            for category in courses_service.categories.list_for_course(course.id)
-        ],
-        uncategorised=[
-            page
-            for page in courses_service.pages.list_for_course(course.id)
-            if page.category_id is None
-        ],
+        sections=courses_service.sections_of(course),
+        uncategorised=courses_service.uncategorised_pages(course),
         confirm_form=ConfirmForm(),
     )
 
@@ -708,14 +686,12 @@ def admin_category_new(course_id):
     course = _course_or_404(course_id)
     form = CategoryForm()
     if request.method == "GET":
-        form.position.data = courses_service.categories.next_position(course.id)
+        form.position.data = courses_service.next_category_position(course)
 
     if form.validate_on_submit():
-        name = form.name.data.strip()
-        category = courses_service.categories.create(
-            course_id=course.id,
-            name=name,
-            slug=courses_service.unique_category_slug(course.id, slugify(name)),
+        category = courses_service.create_category(
+            course,
+            form.name.data.strip(),
             position=form.position.data or 0,
             hidden=bool(form.hidden.data),
             publish_at=to_utc(form.publish_at.data),
@@ -739,8 +715,8 @@ def admin_category_edit(category_id):
         _load_visibility(form, category)
 
     if form.validate_on_submit():
-        courses_service.categories.update(
-            category.id,
+        courses_service.update_category(
+            category,
             name=form.name.data.strip(),
             position=form.position.data or 0,
         )
@@ -767,7 +743,7 @@ def admin_category_delete(category_id):
     if not ConfirmForm().validate_on_submit():
         abort(400)
     course_id, name = category.course_id, category.name
-    courses_service.categories.delete(category.id)
+    courses_service.delete_category(category)
     flash(_("Removed %(name)s.", name=name), "success")
     return redirect(url_for("courses.admin_course_edit", course_id=course_id))
 
@@ -785,18 +761,16 @@ def admin_page_new(course_id):
         return _page_form(form, course, None)
 
     if form.validate_on_submit():
-        name = form.name.data.strip()
         category_id = form.category_id.data
-        page = courses_service.pages.create(
-            course_id=course.id,
+        page = courses_service.create_page(
+            course,
+            form.name.data.strip(),
             category_id=category_id,
-            name=name,
-            slug=courses_service.unique_page_slug(course.id, slugify(name)),
             body_md=form.body_md.data or "",
             position=(
                 form.position.data
                 if form.position.data is not None
-                else courses_service.pages.next_position(category_id)
+                else courses_service.next_page_position(category_id)
             ),
             hidden=bool(form.hidden.data),
             publish_at=to_utc(form.publish_at.data),
@@ -921,34 +895,17 @@ def admin_pages():
 
     courses = courses_service.visible_courses(current_user)
     if course_id is None and not across_years:
-        # The year being taught, which is the newest one students can see. A
-        # draft for a later year, or one hidden because it was created by
-        # mistake, sorts above it and is the wrong place to land: it is empty
-        # and nobody is teaching it. Every course is still one click away in
-        # the list, and a wiki whose courses are all withheld falls back to
-        # the newest of those rather than showing nothing.
-        published = [c for c in courses if courses_service.course_visible(c, None)]
-        landing = (published or courses or [None])[0]
+        # Every other course is still one click away in the list.
+        landing = courses_service.course_being_taught(courses)
         course_id = landing.id if landing else None
     course = next((c for c in courses if c.id == course_id), None)
 
-    # One course: its own sections, in the order the course shows them, with
-    # the pages that belong to none last rather than lost.
-    sections = []
-    if course is not None and not term:
-        pages_by_category = {}
-        for page in courses_service.pages.list_for_course(course.id):
-            pages_by_category.setdefault(page.category_id, []).append(page)
-        for category in courses_service.categories.list_for_course(course.id):
-            sections.append((category, pages_by_category.pop(category.id, [])))
-        loose = [p for pages in pages_by_category.values() for p in pages]
-        if loose:
-            sections.append((None, loose))
-
     return render_template(
         "courses/admin/pages.html",
-        sections=sections,
-        pages=courses_service.pages.search_all(term=term, course_id=course_id)
+        sections=(
+            courses_service.outline(course) if course is not None and not term else []
+        ),
+        pages=courses_service.pages_titled(term, course_id)
         if (term or across_years or course is None)
         else [],
         courses=courses,
@@ -970,7 +927,7 @@ def admin_activity():
     """
     return render_template(
         "courses/admin/activity.html",
-        revisions=courses_service.wiki.recent_revisions(),
+        revisions=courses_service.recent_edits(),
     )
 
 
@@ -986,7 +943,7 @@ def admin_files():
     """
     course_id = request.args.get("course", type=int)
     kind = request.args.get("kind") or None
-    attachments = courses_service.wiki.all_attachments(course_id=course_id, kind=kind)
+    attachments = courses_service.all_files(course_id=course_id, kind=kind)
     return render_template(
         "courses/admin/files.html",
         attachments=attachments,
@@ -1022,7 +979,7 @@ def admin_page_revision(page_id, revision_id):
     markdown to answer that is work the screen should have done.
     """
     page = _page_or_404(page_id)
-    revision = courses_service.revisions.get_for_page(page.id, revision_id)
+    revision = courses_service.revision_of(page, revision_id)
     if revision is None:
         abort(404)
     return render_template(
@@ -1047,7 +1004,7 @@ def admin_page_revision(page_id, revision_id):
 def admin_page_restore(page_id, revision_id):
     """Put an old version back. What the page says now is archived first."""
     page = _page_or_404(page_id)
-    revision = courses_service.revisions.get_for_page(page.id, revision_id)
+    revision = courses_service.revision_of(page, revision_id)
     if revision is None:
         abort(404)
     form = ConfirmForm()
@@ -1096,7 +1053,7 @@ def admin_page_attach(page_id):
 @role_required(*PANEL_ROLES)
 def admin_page_detach(attachment_id):
     """Remove a file from a page, and the stored bytes with it."""
-    attachment = courses_service.attachments.get_by_id(attachment_id)
+    attachment = courses_service.attachment_by_id(attachment_id)
     if attachment is None:
         abort(404)
     if not ConfirmForm().validate_on_submit():
@@ -1120,7 +1077,7 @@ def admin_page_delete(page_id):
     if not ConfirmForm().validate_on_submit():
         abort(400)
     course_id, name = page.course_id, page.name
-    courses_service.pages.delete(page.id)
+    courses_service.delete_page(page)
     flash(_("Removed %(name)s.", name=name), "success")
     return redirect(url_for("courses.admin_course_edit", course_id=course_id))
 
@@ -1157,7 +1114,5 @@ def _page_form(form, course, page):
         # files of a page that is still withheld, which is the normal case
         # while next week's session is being prepared. Embedded images are
         # not files and are managed from the body that references them.
-        attachments=(
-            courses_service.attachments.list_for_page(page.id) if page else []
-        ),
+        attachments=courses_service.files_of(page) if page else [],
     )

@@ -93,6 +93,9 @@ class PageRepository(BaseRepository):
     def __init__(self):
         super().__init__(Page)
 
+    def list_all(self) -> list[Page]:
+        return Page.query.all()
+
     def list_for_category(self, category_id: int) -> list[Page]:
         return (
             Page.query.filter_by(category_id=category_id)

@@ -8,12 +8,12 @@ from splent_framework.services.service_locator import register_service
 from splent_io.splent_feature_courses.services import (
     CoursesService,
     search_fetch,
-    search_current_scope,
     search_find,
     search_resolve,
     search_resolve_many,
     search_scopes,
 )
+from splent_io.splent_feature_courses.web import search_current_scope
 
 courses_bp = create_blueprint(__name__)
 

@@ -908,7 +908,6 @@ def repair_links(do_apply):
     of slides rendered as an image is a broken icon either way.
     """
     from splent_framework.db import db
-    from splent_io.splent_feature_courses.models import Page
     from splent_io.splent_feature_courses.repair import repair_body, unresolved
 
     click.echo()
@@ -919,7 +918,7 @@ def repair_links(do_apply):
     click.echo()
 
     repaired = missing = pages = 0
-    for page in db.session.query(Page).all():
+    for page in courses_service.pages.list_all():
         body, changes = repair_body(page.body_md or "", page.attachments)
         gaps = unresolved(page.body_md or "", page.attachments)
 
